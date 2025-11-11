@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-5" style="max-width: 480px;">
+    <div class="card shadow p-4">
+        <h3 class="text-center mb-3">Підтвердження 2FA</h3>
+        <p class="text-muted text-center">Введи 6-значний код із застосунку Google Authenticator</p>
+
+        <form method="post" action="{% url 'verify_2fa' %}">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="code" class="form-label">Код підтвердження</label>
+                <input type="text" id="code" name="code" maxlength="6" class="form-control text-center"
+                       placeholder="123456" required autofocus>
+            </div>
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary">Підтвердити</button>
+            </div>
+        </form>
+
+        {% if messages %}
+            <div class="mt-3">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

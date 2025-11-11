@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Pending Commands</h2>
+<table border="1">
+  <tr><th>ID</th><th>Payload</th><th>Status</th><th>Confirm</th></tr>
+  {% for cmd in commands %}
+  <tr>
+    <td>{{ cmd.id }}</td>
+    <td>{{ cmd.payload }}</td>
+    <td>{{ cmd.status }}</td>
+    <td>
+      {% if cmd.status == "pending" %}
+        <form method="post" action="{% url 'confirm_command' cmd.id %}">
+          {% csrf_token %}
+          <button type="submit">Confirm</button>
+        </form>
+      {% else %}
+        Confirmed
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

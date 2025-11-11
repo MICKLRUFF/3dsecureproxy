@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Setup 2FA — SCADA Proxy</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+  <div class="card shadow p-4 mx-auto" style="max-width: 500px;">
+    <h2 class="mb-3 text-center">🔐 Enable Two-Factor Authentication</h2>
+    <p class="text-muted">
+      Scan the QR code below using your Google Authenticator app or any TOTP-compatible app.
+    </p>
+
+    <div class="text-center my-4">
+      <img src="{% url 'qr_code' %}" alt="QR Code" class="img-fluid border p-2 rounded" style="max-width: 250px;">
+    </div>
+
+    <p class="small text-muted">
+      If you can’t scan the code, add this key manually:
+    </p>
+    <div class="alert alert-secondary text-center">
+      {{ qr_uri }}
+    </div>
+
+    <hr>
+    <p class="text-center">
+      After scanning, enter a 6-digit code below to verify setup.
+    </p>
+
+    <form method="post" action="{% url 'verify_2fa' %}" class="d-flex gap-2 justify-content-center">
+      {% csrf_token %}
+      <input type="text" name="otp" maxlength="6" pattern="[0-9]{6}" class="form-control w-50 text-center" placeholder="123456" required>
+      <button type="submit" class="btn btn-primary">Verify</button>
+    </form>
+
+    {% if error %}
+      <div class="alert alert-danger mt-3 text-center">{{ error }}</div>
+    {% endif %}
+
+    <div class="text-center mt-4">
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">← Back to Console</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

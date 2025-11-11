@@ -1,0 +1,129 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>3D-PLC-SECURE Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm p-3 mb-4">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold text-primary" href="#">⚙️ 3D-PLC-SECURE</a>
+
+    <div class="collapse navbar-collapse justify-content-end">
+      <form method="post" action="{% url 'update_plc_config' %}" class="d-flex align-items-center me-3">
+        {% csrf_token %}
+        <input type="text" name="host" value="{{ plc_config.host }}" placeholder="PLC IP"
+               class="form-control form-control-sm me-2" style="width: 160px;">
+        <input type="number" name="port" value="{{ plc_config.port }}" placeholder="Port"
+               class="form-control form-control-sm me-2" style="width: 100px;">
+        <button class="btn btn-outline-primary btn-sm" type="submit">💾 Save</button>
+      </form>
+
+      <div class="btn-group me-3">
+        <a href="{% url 'enable_2fa' %}" class="btn btn-outline-success btn-sm">🔐 Enable 2FA</a>
+      </div>
+
+      <span class="me-3"><strong>User:</strong> {{ user.username }}</span>
+      <a href="{% url 'logout' %}" class="btn btn-danger btn-sm">🚪 Logout</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-4">
+  <h3 class="mb-4">📡 PLC Command Console</h3>
+  <table class="table table-striped align-middle">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Command</th>
+        <th>Status</th>
+        <th>Confirmed Users</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cmd in commands %}
+      <tr>
+        <td>{{ cmd.id }}</td>
+        <td><code>{{ cmd.payload.raw }}</code></td>
+        <td>
+          <span class="badge {% if cmd.status == 'pending' %}bg-warning{% elif cmd.status == 'sent' %}bg-success{% else %}bg-secondary{% endif %}">
+            {{ cmd.status }}
+          </span>
+        </td>
+        <td>{{ cmd.confirmed_users.count }}/2</td>
+        <td>
+          {% if user not in cmd.confirmed_users.all %}
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                    data-bs-target="#otpModal" data-id="{{ cmd.id }}">
+              Confirm (2FA)
+            </button>
+          {% else %}
+            <span class="text-success">✔ Confirmed</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="modal fade" id="otpModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="otpForm">
+        <div class="modal-header">
+          <h5 class="modal-title">🔐 Confirm Command via 2FA</h5>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="cmdId">
+          <label>Enter 6-digit 2FA Code:</label>
+          <input type="text" id="otpCode" class="form-control" required maxlength="6">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const otpModal = document.getElementById('otpModal');
+otpModal.addEventListener('show.bs.modal', event => {
+  const button = event.relatedTarget;
+  document.getElementById('cmdId').value = button.getAttribute('data-id');
+});
+
+document.getElementById('otpForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('cmdId').value;
+  const otp = document.getElementById('otpCode').value.trim();
+
+  if (otp.length !== 6 || !/^[0-9]+$/.test(otp)) {
+    alert("❌ Please enter a valid 6-digit code");
+    return;
+  }
+
+  const resp = await fetch(`/api/commands/${id}/confirm/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": "{{ csrf_token }}"
+    },
+    body: JSON.stringify({ otp })
+  });
+
+  const data = await resp.json();
+  alert(data.detail);
+  location.reload();
+});
+</script>
+
+</body>
+</html>
